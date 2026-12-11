@@ -130,3 +130,12 @@ ghce() {
 
 	GH_DEBUG="$GH_DEBUG" gh copilot explain "$@"
 }
+
+# STM32CubeProgrammer binaries run inside a bubblewrap FHS sandbox that rebuilds
+# /etc, so they can't chdir into a working directory under /etc (e.g.
+# /etc/dotfiles) and fail with "bwrap: Can't chdir to ...". These wrappers run
+# them from $HOME so they work from anywhere without a manual "(cd ~ && ...)".
+# Pass ABSOLUTE paths for output files (e.g. -u ... ~/case/fw.bin); a relative
+# path resolves against $HOME, not your current directory.
+STM32_Programmer_CLI() { ( cd "$HOME" && command STM32_Programmer_CLI "$@" ); }
+stm32cubeprogrammer()  { ( cd "$HOME" && command stm32cubeprogrammer "$@" ); }
