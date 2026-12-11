@@ -35,5 +35,7 @@
 
     #jan
     jan
+    claude-code
+
   ];
 }

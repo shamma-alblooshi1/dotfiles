@@ -2,10 +2,19 @@
 {
   description = "First honest attempt to declare a system";
 
-   nixConfig = {
-    extra-substituters = [ "https://nix-community.cachix.org" ];
+  nixConfig = {
+    extra-substituters = [
+      "https://nix-community.cachix.org"
+      # Binary caches for the seclab-pkgs reverse-engineering toolset
+      # (ghidra-re, angr, cutter, pwndbg, ...). Without these, entering the
+      # reverse-engineering devshell builds the whole toolchain from source.
+      "https://ghaf-dev.cachix.org"
+      "https://pwndbg.cachix.org"
+    ];
     extra-trusted-public-keys = [
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+      "ghaf-dev.cachix.org-1:S3M8x3no8LFQPBfHw1jl6nmP8A7cVWKntoMKN3IsEQY="
+      "pwndbg.cachix.org-1:HhtIpP7j73SnuzLgobqqa8LVTng5Qi36sQtNt79cD3k="
     ];
   };
 
@@ -36,12 +45,27 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # A pinned nixpkgs JUST for the reverse-engineering devshell, matching the
+    # revision our manager's working setup builds seclab-pkgs against. Our own
+    # top-level nixpkgs is too old (missing ghidra's `reva` plugin -> eval
+    # error), and seclab's own newer pin breaks the lightkeeper ghidra-extension
+    # build. This exact rev is the known-good middle ground. Isolated here so the
+    # rest of the system keeps using the top-level nixpkgs above.
+    seclab-nixpkgs.url = "github:NixOS/nixpkgs/f4a03c008967841f2a0b3cb7c436fc6fc31671f6";
+
+    # TII Secure Lab package set: provides the `toolsets` lib and packages
+    # (ghidra-re, mcp-reva, libtriton, cutter+rz-ghidra, ...) used by the
+    # reverse-engineering devshell. See nix/devshells/reverse-engineering.nix.
+    seclab-pkgs = {
+      url = "github:Crypto-TII/seclab-pkgs";
+      inputs.nixpkgs.follows = "seclab-nixpkgs";
+    };
+
     # dotfiles style package management
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
 
     nixos-hardware.url = "github:nixos/nixos-hardware";
 
@@ -80,7 +104,6 @@
     #   inputs.nixpkgs.follows = "nixpkgs";
     #   inputs.flake-utils.follows = "flake-utils";
     # };
-
 
     #TODO add the following for more managable configs
     #https://github.com/ehllie/ez-configs/tree/main
